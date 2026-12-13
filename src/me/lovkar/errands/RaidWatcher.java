@@ -137,7 +137,7 @@ public final class RaidWatcher {
                         AUTO_DEFENSE.remove(id);
                         DEFENSE_SINCE.remove(id);
                         if (n > 0) {
-                            broadcast(server, "[Alarm] The line at " + colonyName(colony) + " has held for twenty minutes - "
+                            ColonyChat.tell(server, colony, "[Alarm] The line at " + colonyName(colony) + " has held for twenty minutes - "
                                     + "the guards are going back to their normal patrols. If attackers are still out there "
                                     + "(pirates like to sit on their ship), the towers cover the colony better on patrol.");
                             ColonistErrands.LOGGER.info("[Defense] Line timed out after 20 min - {} tower(s) released", n);
@@ -174,7 +174,7 @@ public final class RaidWatcher {
                         long time = dayTime % 24000L;
                         if (time >= 11000 && time <= 21000 && WARNED_DAY.getOrDefault(id, -1L) != day) {
                             WARNED_DAY.put(id, day);
-                            broadcast(server, "[Alarm] Scouts of " + colonyName(colony) + " report: a raid is expected TONIGHT - "
+                            ColonyChat.tell(server, colony, "[Alarm] Scouts of " + colonyName(colony) + " report: a raid is expected TONIGHT - "
                                     + "the watch will call the direction as soon as the attackers are spotted.");
                         }
                     }
@@ -215,14 +215,14 @@ public final class RaidWatcher {
                 RAID_SPAWN.put(colony.getID(), spawn);
                 PINNED_EVENT.put(colony.getID(), key);
                 ColonistErrands.LOGGER.info("[Alarm] Scheduled raid pinpointed: from the {} (spawn {})", dirName, spawn.toShortString());
-                broadcast(server, "[Alarm] Scouts pinpointed the raid on " + colonyName(colony) + ": attackers approach "
+                ColonyChat.tell(server, colony, "[Alarm] Scouts pinpointed the raid on " + colonyName(colony) + ": attackers approach "
                         + "from the " + dirName.toUpperCase() + " - they will be here within MINUTES!");
                 if (!ErrandManager.hasActiveDefense(colony.getID())) {
                     int placed = formLineToward(colony, out, dirName, spawn);
                     if (placed > 0) {
                         AUTO_DEFENSE.add(colony.getID());
                         DEFENSE_SINCE.put(colony.getID(), System.currentTimeMillis());
-                        broadcast(server, "[Alarm] " + placed + " guard tower(s) are forming a defensive line at "
+                        ColonyChat.tell(server, colony, "[Alarm] " + placed + " guard tower(s) are forming a defensive line at "
                                 + colonyName(colony) + "'s " + dirName + " border!");
                     }
                 } else {
@@ -266,12 +266,12 @@ public final class RaidWatcher {
         RAID_VEC.remove(colony.getID());
         RAID_DIR.remove(colony.getID());
         RAID_SPAWN.remove(colony.getID());
-        broadcast(server, "[Alarm] The raiders turned back - no attack on " + colonyName(colony) + " after all. Stand easy.");
+        ColonyChat.tell(server, colony, "[Alarm] The raiders turned back - no attack on " + colonyName(colony) + " after all. Stand easy.");
         DEFENSE_SINCE.remove(colony.getID());
         if (AUTO_DEFENSE.remove(colony.getID())) {
             int n = ErrandManager.standDownDefense(colony.getID());
             if (n > 0) {
-                broadcast(server, "[Alarm] " + n + " guard tower(s) of " + colonyName(colony)
+                ColonyChat.tell(server, colony, "[Alarm] " + n + " guard tower(s) of " + colonyName(colony)
                         + " stand down and return to their duties.");
             }
         }
@@ -404,7 +404,7 @@ public final class RaidWatcher {
         if (ended > 0) {
             ColonistErrands.LOGGER.info("[Alarm] Closed {} stuck raid event(s) in colony {} - no raider alive for five minutes",
                     ended, colony.getID());
-            broadcast(server, "[Alarm] Not an attacker left standing near " + colonyName(colony)
+            ColonyChat.tell(server, colony, "[Alarm] Not an attacker left standing near " + colonyName(colony)
                     + " - the watch is calling the raid over. (Their ship may still be sitting offshore; "
                     + "it cannot hurt anyone now.)");
         }
@@ -437,7 +437,7 @@ public final class RaidWatcher {
         }
         ColonistErrands.LOGGER.info("[Alarm] Raid on colony {} from the {}", colony.getID(), dirName);
         GuardScore.raidStart(colony.getID());
-        broadcast(server, "[Alarm] RAID on " + colonyName(colony) + "! Attackers are coming from the "
+        ColonyChat.tell(server, colony, "[Alarm] RAID on " + colonyName(colony) + "! Attackers are coming from the "
                 + dirName.toUpperCase() + "!");
 
         // If the pre-spawn scan didn't catch this raid, form the line now.
@@ -447,28 +447,15 @@ public final class RaidWatcher {
             if (placed > 0) {
                 AUTO_DEFENSE.add(colony.getID());
                 DEFENSE_SINCE.put(colony.getID(), System.currentTimeMillis()); // the 20-minute cap applies here too
-                broadcast(server, "[Alarm] " + placed + " guard tower(s) rush to form a defensive line at "
+                ColonyChat.tell(server, colony, "[Alarm] " + placed + " guard tower(s) rush to form a defensive line at "
                         + colonyName(colony) + "'s " + dirName + " border!");
             }
         }
 
-        // The nearest guard runs to warn the player in person - in multiplayer
-        // that's the player CLOSEST to the colony (the one actually there).
+        // The nearest guard runs to warn the colony's owner in person, and only them (3.0.1: it used to be
+        // whoever stood closest, a stranger too). Nobody is warned while the owner is offline.
         try {
-            ServerPlayer player = null;
-            double bestP = Double.MAX_VALUE;
-            for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
-                double d;
-                try {
-                    d = sp.blockPosition().distSqr(colony.getCenter());
-                } catch (Throwable t) {
-                    d = Double.MAX_VALUE / 2;
-                }
-                if (d < bestP) {
-                    bestP = d;
-                    player = sp;
-                }
-            }
+            ServerPlayer player = ColonyChat.owner(server, colony);
             if (player == null) return;
             AbstractEntityCitizen guard = null;
             double best = Double.MAX_VALUE;
@@ -504,11 +491,11 @@ public final class RaidWatcher {
         RAID_DIR.remove(colony.getID());
         RAID_SPAWN.remove(colony.getID());
         PINNED_EVENT.remove(colony.getID());
-        broadcast(server, "[Alarm] The raid on " + colonyName(colony) + " is over - the colony held!");
+        ColonyChat.tell(server, colony, "[Alarm] The raid on " + colonyName(colony) + " is over - the colony held!");
         try {
             String mvp = GuardScore.raidMvp(colony.getID());
             if (mvp != null) {
-                broadcast(server, mvp);
+                ColonyChat.tell(server, colony, mvp);
             }
         } catch (Throwable ignored) {
         }
@@ -516,15 +503,9 @@ public final class RaidWatcher {
         if (AUTO_DEFENSE.remove(colony.getID())) {
             int n = ErrandManager.standDownDefense(colony.getID());
             if (n > 0) {
-                broadcast(server, "[Alarm] " + n + " guard tower(s) of " + colonyName(colony)
+                ColonyChat.tell(server, colony, "[Alarm] " + n + " guard tower(s) of " + colonyName(colony)
                         + " stand down and return to their duties.");
             }
-        }
-    }
-
-    private static void broadcast(MinecraftServer server, String msg) {
-        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            p.sendSystemMessage(Component.literal(msg));
         }
     }
 

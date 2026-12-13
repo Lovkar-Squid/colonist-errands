@@ -84,7 +84,7 @@ public class RedAlertAction extends ErrandCommand {
         MinecraftServer server = citizen.getServer();
         if (server != null) {
             Component msg = Component.literal("[Alarm] RED ALERT: civilians are heading home, guards are manning their towers!");
-            server.getPlayerList().getPlayers().forEach(p -> p.sendSystemMessage(msg));
+            me.lovkar.errands.ColonyChat.tell(server, colony, msg);
         }
         ColonistErrands.LOGGER.info("[Alarm] RED ALERT: {} civilians home, {} towers manned", sentHome, towers);
         result.addProperty("success", true);

@@ -677,7 +677,7 @@ public final class GuardScore {
                                 + "been wiped for the new week and this time I want the crown.");
                     }
                     chat.append("Everyone starts from zero for week ").append(endedWeek + 1).append(".");
-                    broadcast(server, chat.toString());
+                    ColonyChat.tell(server, colony, chat.toString());
                     ColonistErrands.LOGGER.info("[Guards] Week {} closed in colony {} - champion {} ({} pts)",
                             endedWeek, colonyId, podium.get(0).name, score(podium.get(0)));
                 }
@@ -792,15 +792,6 @@ public final class GuardScore {
         } catch (Throwable ignored) {
         }
         return null;
-    }
-
-    private static void broadcast(MinecraftServer server, String msg) {
-        try {
-            for (net.minecraft.server.level.ServerPlayer p : server.getPlayerList().getPlayers()) {
-                p.sendSystemMessage(Component.literal(msg));
-            }
-        } catch (Throwable ignored) {
-        }
     }
 
     // ---- vanilla scoreboard sidebar ----

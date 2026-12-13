@@ -134,7 +134,7 @@ public final class BuildWatch {
                                 long sat = nowMs - p.waitSinceMs;
                                 if (sat > SITTING_MS && nowMs - p.waitWarnedMs > WARN_AGAIN_MS) {
                                     p.waitWarnedMs = nowMs;
-                                    broadcast(server, "[Build] " + data.getName() + " has been sitting on "
+                                    ColonyChat.tell(server, colony, "[Build] " + data.getName() + " has been sitting on "
                                             + p.order + " for " + (sat / 60_000L)
                                             + " minutes - " + p.blocked
                                             + ". They are not stuck, the build is just not moving: check the "
@@ -156,7 +156,7 @@ public final class BuildWatch {
                             p.warnedMs = nowMs;
                             String where = now.standing == null ? "" : " They are standing at "
                                     + now.standing.getX() + ", " + now.standing.getY() + ", " + now.standing.getZ() + ".";
-                            broadcast(server, "[Build] " + data.getName() + " has made no progress on "
+                            ColonyChat.tell(server, colony, "[Build] " + data.getName() + " has made no progress on "
                                     + p.order + " for " + (stuckFor / 60_000L) + " minutes (stage: "
                                     + friendly(p.stage) + ") - awake, on site and not short of anything." + where
                                     + " Usually the next spot cannot be walked to. Note they cannot EAT in this "
@@ -537,15 +537,6 @@ public final class BuildWatch {
         } catch (Throwable ignored) {
         }
         return null;
-    }
-
-    private static void broadcast(MinecraftServer server, String msg) {
-        try {
-            for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-                p.sendSystemMessage(Component.literal(msg));
-            }
-        } catch (Throwable ignored) {
-        }
     }
 
     public static void clearAll() {

@@ -89,10 +89,8 @@ public final class ConstructionWatcher {
         }
 
         try {
-            for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-                p.sendSystemMessage(Component.literal("[Built] " + headline + " ("
-                        + ColonyMap.where(colony, b) + ") - the colony is talking about it."));
-            }
+            ColonyChat.tell(server, colony, "[Built] " + headline + " ("
+                    + ColonyMap.where(colony, b) + ") - the colony is talking about it.");
         } catch (Throwable ignored) {
         }
 

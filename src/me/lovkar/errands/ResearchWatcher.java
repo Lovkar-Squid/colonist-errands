@@ -92,10 +92,8 @@ public final class ResearchWatcher {
         }
         ColonistErrands.LOGGER.info("[Research] Colony {} finished {}", id, name);
         try {
-            for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-                p.sendSystemMessage(Component.literal("[Research] " + colonyName(colony)
-                        + " has finished researching " + name + " - the whole colony is talking about it."));
-            }
+            ColonyChat.tell(server, colony, "[Research] " + colonyName(colony)
+                    + " has finished researching " + name + " - the whole colony is talking about it.");
         } catch (Throwable ignored) {
         }
         // Everyone gets the news, so anyone can bring it up in conversation later.

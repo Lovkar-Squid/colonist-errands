@@ -63,7 +63,7 @@ public final class RestartNudge {
                             PENDING_SINCE.remove(id);
                             if (OURS.remove(id)) {
                                 setPaused(data, false);
-                                broadcast(server, "[Restart] " + data.getName()
+                                ColonyChat.tell(server, colony, "[Restart] " + data.getName()
                                         + " has been restarted and is back at work.");
                                 ColonistErrands.LOGGER.info("[Restart] {} restarted, un-paused", data.getName());
                             }
@@ -80,7 +80,7 @@ public final class RestartNudge {
                                 OURS.remove(id);
                                 PENDING_SINCE.remove(id);
                                 setPaused(data, false);
-                                broadcast(server, "[Restart] " + data.getName() + " would not restart even while "
+                                ColonyChat.tell(server, colony, "[Restart] " + data.getName() + " would not restart even while "
                                         + "paused - I have un-paused them again. Something else is holding their AI.");
                                 ColonistErrands.LOGGER.warn("[Restart] {} did not restart while paused", data.getName());
                             }
@@ -91,7 +91,7 @@ public final class RestartNudge {
                         }
                         if (setPaused(data, true)) {
                             OURS.add(id);
-                            broadcast(server, "[Restart] " + data.getName() + " had a restart waiting. MineColonies "
+                            ColonyChat.tell(server, colony, "[Restart] " + data.getName() + " had a restart waiting. MineColonies "
                                     + "only performs a restart while the worker is PAUSED, so a scheduled restart "
                                     + "on its own waits forever - pausing them for a moment now to let it through.");
                             ColonistErrands.LOGGER.info("[Restart] Paused {} to let their scheduled restart run",
@@ -134,15 +134,6 @@ public final class RestartNudge {
             return Boolean.TRUE.equals(m.invoke(data));
         } catch (Throwable t) {
             return false;
-        }
-    }
-
-    private static void broadcast(MinecraftServer server, String msg) {
-        try {
-            for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-                p.sendSystemMessage(Component.literal(msg));
-            }
-        } catch (Throwable ignored) {
         }
     }
 

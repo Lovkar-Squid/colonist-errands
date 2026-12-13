@@ -98,6 +98,8 @@ public final class BedCheck {
          * is built, so it is said once a session rather than every evening.
          */
         public final boolean homeless;
+        /** The colony this resident lives in, set by the scan loop; their owner is the only one told. */
+        public int colonyId = -1;
 
         Problem(String citizen, String building, BlockPos bed, String reason, String fix) {
             this(citizen, building, bed, reason, fix, false);
@@ -377,11 +379,13 @@ public final class BedCheck {
                     }
                     if (usable == 0 && !blocked.isEmpty()) {
                         ColonistErrands.LOGGER.info("[Beds] Hospital has NO usable bed - blocked above: {}", blocked);
+                        HOSPITAL_COLONY.put(b.getPosition(), colony.getID());
                         HOSPITAL_TROUBLE.put(b.getPosition(), "the hospital has no bed anyone can lie in. A hospital "
                                 + "bed needs BARE AIR directly above the pillow - stricter than an ordinary bed, "
                                 + "where a trapdoor is fine. Clear the block above: " + String.join("; ", blocked));
                     } else {
                         HOSPITAL_TROUBLE.remove(b.getPosition());
+                        HOSPITAL_COLONY.remove(b.getPosition());
                     }
                 } catch (Throwable ignored) {
                 }
@@ -394,6 +398,8 @@ public final class BedCheck {
 
     /** Hospital position -> what is wrong with its beds, for the chat warning. */
     private static final Map<BlockPos, String> HOSPITAL_TROUBLE = new ConcurrentHashMap<>();
+    /** Which colony each hospital in HOSPITAL_TROUBLE belongs to, so only its owner hears about it. */
+    private static final Map<BlockPos, Integer> HOSPITAL_COLONY = new ConcurrentHashMap<>();
 
     /**
      * Lovkar's second case: builder Prudence stood in the tavern all night, and
@@ -484,30 +490,42 @@ public final class BedCheck {
                 BY_CITIZEN.clear();
                 for (IColony colony : IColonyManager.getInstance().getAllColonies()) {
                     int fixed = repairBeds(colony) + repairHospitalBeds(colony);
-                    for (String trouble : HOSPITAL_TROUBLE.values()) {
-                        broadcast(server, "[Beds] " + trouble + " Until then the sick stand about in there instead "
+                    for (Map.Entry<BlockPos, String> t : HOSPITAL_TROUBLE.entrySet()) {
+                        Integer of = HOSPITAL_COLONY.get(t.getKey());
+                        if (of == null || of != colony.getID()) {
+                            continue; // another colony's hospital: its own owner hears it in that colony's turn
+                        }
+                        String trouble = t.getValue();
+                        ColonyChat.tell(server, colony, "[Beds] " + trouble + " Until then the sick stand about in there instead "
                                 + "of being treated - guards most of all, because the game sends them to the "
                                 + "hospital the moment they fall ill.");
                     }
                     if (fixed > 0) {
-                        broadcast(server, "[Beds] Fixed " + fixed + " bed registration"
+                        ColonyChat.tell(server, colony, "[Beds] Fixed " + fixed + " bed registration"
                                 + (fixed == 1 ? "" : "s") + " - beds filed on the foot end (a slot nobody can "
                                 + "ever sleep in, which the game never cleans up), entries pointing at nothing, "
                                 + "and real beds the schematic never filed at all. Whoever was stuck should get "
                                 + "into bed tonight.");
                     }
-                    found.addAll(scan(colony));
+                    for (Problem p : scan(colony)) {
+                        p.colonyId = colony.getID();
+                        found.add(p);
+                    }
                 }
             }
             // "Cannot get home" can only be seen by watching them fail for minutes,
             // so it runs all night, not on one pass.
             if (night) {
                 for (IColony colony : IColonyManager.getInstance().getAllColonies()) {
-                    found.addAll(scanCannotGetHome(colony));
+                    for (Problem p : scanCannotGetHome(colony)) {
+                        p.colonyId = colony.getID();
+                        found.add(p);
+                    }
                 }
             } else {
                 AWAY_SINCE.clear();
                 HOSPITAL_TROUBLE.clear();
+                HOSPITAL_COLONY.clear();
             }
             if (found.isEmpty()) {
                 return;
@@ -520,7 +538,7 @@ public final class BedCheck {
                     if (!WARNED_HOMELESS.add(p.citizen)) {
                         continue; // said once already this session - the prompt line still carries it
                     }
-                    broadcast(server, "[Beds] " + p.citizen + " has no home - " + p.reason + ". " + p.fix);
+                    ColonyChat.tell(server, p.colonyId, "[Beds] " + p.citizen + " has no home - " + p.reason + ". " + p.fix);
                     ColonistErrands.LOGGER.info("[Beds] {} has no home - stands about in the {} at night",
                             p.citizen, p.building);
                     continue;
@@ -530,7 +548,7 @@ public final class BedCheck {
                     continue;
                 }
                 WARNED_DAY.put(p.citizen, day);
-                broadcast(server, "[Beds] " + p.citizen + " will not get into a bed tonight in the "
+                ColonyChat.tell(server, p.colonyId, "[Beds] " + p.citizen + " will not get into a bed tonight in the "
                         + p.building + " - " + p.reason + ". " + p.fix
                         + " MineColonies gives each resident the bed at their own place in the resident list, so "
                         + "it is always the same person until the bed itself is fixed.");
@@ -773,21 +791,13 @@ public final class BedCheck {
         return sb.toString();
     }
 
-    private static void broadcast(MinecraftServer server, String msg) {
-        try {
-            for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-                p.sendSystemMessage(Component.literal(msg));
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
     public static void clearAll() {
         BY_CITIZEN.clear();
         WARNED_DAY.clear();
         WARNED_HOMELESS.clear();
         AWAY_SINCE.clear();
         HOSPITAL_TROUBLE.clear();
+        HOSPITAL_COLONY.clear();
         lastScanDay = -1;
     }
 }

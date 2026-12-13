@@ -195,12 +195,7 @@ public final class Fallen {
     }
 
     private static void broadcast(MinecraftServer server, int colonyId, String msg) {
-        try {
-            for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-                p.sendSystemMessage(Component.literal(msg));
-            }
-        } catch (Throwable ignored) {
-        }
+        ColonyChat.tell(server, colonyId, msg);
     }
 
     /** Those the undertaker brought back, most recent first. */

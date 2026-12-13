@@ -206,9 +206,7 @@ public final class PromiseWatcher {
             if (promiser != null) {
                 promiser.sendSystemMessage(Component.literal(msg));
             } else {
-                for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
-                    sp.sendSystemMessage(Component.literal(msg));
-                }
+                ColonyChat.tell(server, cd.getColony(), msg);
             }
         } catch (Throwable ignored) {
         }
