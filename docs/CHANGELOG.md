@@ -1,3 +1,21 @@
+# Colonist Errands 3.0.1 — colony news goes to its owner
+
+A hotfix for servers with more than one player. Up to 3.0.0 every chat line about a colony went to everybody online,
+so on a shared server each player read about everyone else's colonists: who has no bed, which builder waits for
+materials, which research finished, which raid is coming.
+
+Now each of these lines goes to the owner of the colony it is about, and only while they are online:
+
+- [Beds] (no home, no usable bed, the hospital, beds fixed)
+- [Build] and [Built]
+- [Research], [Restart], [Guards] and the memorial lines
+- [Alarm] (raids, the defensive line, red alert)
+
+When a raid starts, the guard who runs to warn somebody now runs to the owner, not to whoever stands closest.
+A kept promise is still told to the player who made it; when they are offline, the owner hears it instead of everyone.
+
+Nothing else changed. Single player works as before: you own your colony, so you hear everything.
+
 # Colonist Errands 3.0.0 — out of beta
 
 The 3.0 line is done. 3.0.0 is the same code as 3.0.0-beta.3, released as a full version: since the
