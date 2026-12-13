@@ -53,6 +53,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 
@@ -157,6 +158,12 @@ public class ColonistErrands {
             }
         } catch (Throwable ignored) {
         }
+    }
+
+    @SubscribeEvent
+    public void onServerStopping(ServerStoppingEvent event) {
+        // Before the worlds are saved: nobody we paused for a restart stays paused across it.
+        RestartNudge.releaseAll(event.getServer());
     }
 
     @SubscribeEvent

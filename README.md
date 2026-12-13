@@ -8,6 +8,9 @@ Talking Colonists gives your MineColonies citizens AI voices. Colonist Errands g
 conversations **consequences**: what you say to a colonist actually happens in the colony — and
 what a colonist tells you is checked against the colony's real state first.
 
+> **3.0.2** fixes the restart helper: it no longer pauses a worker again and again when their restart does not
+> go through. It pauses only a worker who is at work, once, runs the restart itself if MineColonies does not, and
+> tells the owner when a restart waits on a hungry or sleeping colonist. Server-side only.
 > **3.0.1** sends each colony's chat lines ([Beds], [Build], [Research], [Alarm] and the rest) to the colony's
 > owner only; up to 3.0.0 everybody online read them. Server-side: clients on 3.0.0 can join.
 > **3.0.0** is the full release of the 3.0 line: the same code as 3.0.0-beta.3, with no new bug reports

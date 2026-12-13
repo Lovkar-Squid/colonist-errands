@@ -1,3 +1,32 @@
+# Colonist Errands 3.0.2 — the restart helper stops pausing in a loop
+
+A hotfix for the restart helper. MineColonies only runs a worker's Restart while the worker is paused,
+so since 2.x Errands pauses a worker with a restart waiting for a moment and hands them back afterwards.
+In 3.0.1 that could turn into a loop: when the restart did not go through, Errands un-paused the worker
+after three minutes and paused them again twenty seconds later, again and again, with a [Restart] line in
+chat every time. On a live server a hungry builder sat in that loop for half an hour and built nothing.
+
+The cause: MineColonies performs the restart from inside the worker's job, and a colonist who is off
+eating, asleep or too far from every player is not running their job at all, so the pause could not help.
+
+What the helper does now:
+
+- It pauses a worker only while they are actually at work, and only once per restart.
+- If they are not at work (hungry, asleep, nobody near), it waits and tells the colony's owner once
+  why the restart is still waiting, for example "too hungry to work (they are looking for food first)".
+  This also covers the usual way to restart a worker: pause them and press Restart.
+- If MineColonies still has not restarted them after a minute at work while paused (or ten minutes in
+  all), Errands runs MineColonies' own restart steps for them and they go back to work. Nobody stays
+  paused because of the helper. A worker you paused yourself stays paused until their restart runs.
+- If you un-pause a worker the helper paused, it leaves that restart to you.
+- When the server stops, every worker the helper still holds is un-paused before the world is saved.
+  MineColonies saves "paused" but not the restart itself, so before this a worker could wake up after a
+  server restart paused for good. If the server crashes instead, they are un-paused at the next start.
+- Colonists with the same number in two different colonies, or colonies with the same number in two
+  dimensions, no longer get mixed up.
+
+Server-side only: clients on 3.0.0 or 3.0.1 can join. Nothing else changed.
+
 # Colonist Errands 3.0.1 — colony news goes to its owner
 
 A hotfix for servers with more than one player. Up to 3.0.0 every chat line about a colony went to everybody online,

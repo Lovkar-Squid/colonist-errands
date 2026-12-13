@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+[[mods]]
+modId="restartprobe"
+version="1.0.0"
+displayName="Colonist Errands restart probe"
+description="Headless rig check of Colonist Errands' restart helper (3.0.2) against MineColonies' real AI."
+[[dependencies.restartprobe]]
+modId="colonist_errands"
+type="required"
+versionRange="*"
+ordering="AFTER"
+side="SERVER"
+[[dependencies.restartprobe]]
+modId="voyagercolonytest"
+type="required"
+versionRange="*"
+ordering="AFTER"
+side="SERVER"
